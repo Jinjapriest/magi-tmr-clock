@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAGI TMR Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&family=BIZ+UDGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* MAGI System TMR edition - desktop clock (original design, BIOS-blue) */
+:root{
+  --bg:#06106b; --bg2:#0a1a9e; --line:#5fd3ff; --ink:#e8f4ff;
+  --dim:#7f9bd8; --hi:#ffe14a; --ok:#58f29a; --warn:#ff6a5a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse at 50% 40%,var(--bg2),var(--bg) 70%);
+  color:var(--ink);font-family:"BIZ UDGothic",sans-serif;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+  cursor:default;user-select:none;
+}
+.frame{
+  width:min(1100px,94vw);border:3px double var(--line);
+  padding:clamp(14px,2.4vw,28px) clamp(16px,3vw,40px);position:relative;
+  box-shadow:0 0 40px rgba(95,211,255,.15) inset;
+}
+.frame::before,.frame::after{content:"";position:absolute;width:18px;height:18px;border:3px solid var(--hi)}
+.frame::before{top:-6px;left:-6px;border-right:0;border-bottom:0}
+.frame::after{bottom:-6px;right:-6px;border-left:0;border-top:0}
+
+/* header / wordmark */
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);padding-bottom:10px}
+.mark{display:flex;align-items:center;gap:14px}
+.mark svg{width:clamp(42px,5vw,60px);height:auto}
+.word{font-family:Orbitron,sans-serif;font-weight:900;letter-spacing:.12em;
+  font-size:clamp(26px,3.6vw,44px);line-height:1;color:var(--ink)}
+.word small{display:block;font-weight:700;font-size:.32em;letter-spacing:.35em;color:var(--hi);margin-top:6px}
+.sys{font-family:"Share Tech Mono",monospace;font-size:clamp(12px,1.2vw,15px);color:var(--dim);text-align:right;line-height:1.5}
+.sys b{color:var(--ok);font-weight:400}
+
+/* clock */
+.clock{display:flex;align-items:baseline;justify-content:center;gap:.15em;
+  font-family:"Share Tech Mono",monospace;line-height:1;margin:clamp(14px,3vh,34px) 0 6px;
+  text-shadow:0 0 18px rgba(95,211,255,.55)}
+.hm{font-size:clamp(90px,17vw,220px);letter-spacing:.02em}
+.col{animation:blink 1s steps(1) infinite}
+.sec{font-size:clamp(34px,5.5vw,72px);color:var(--hi);text-shadow:0 0 14px rgba(255,225,74,.5)}
+@keyframes blink{50%{opacity:.25}}
+.bar{height:6px;background:rgba(95,211,255,.15);margin:0 auto;width:100%}
+.bar i{display:block;height:100%;width:0;background:var(--line);transition:width .25s linear}
+.date{display:flex;justify-content:center;gap:clamp(12px,2.5vw,32px);flex-wrap:wrap;
+  font-size:clamp(17px,2.2vw,28px);margin:14px 0 clamp(14px,3vh,30px);font-weight:700}
+.date .wd{color:var(--hi)}
+.date .wa{color:var(--dim);font-weight:400}
+
+/* lower panels */
+.low{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(12px,2vw,24px)}
+.pan{border:1px solid var(--line);padding:12px 16px;position:relative}
+.pan h2{position:absolute;top:-.75em;left:12px;background:var(--bg);padding:0 8px;
+  font-family:"Share Tech Mono",monospace;font-weight:400;font-size:13px;color:var(--line);letter-spacing:.1em}
+.wx{display:flex;align-items:center;gap:clamp(12px,2vw,24px)}
+.wx svg{width:clamp(56px,6vw,80px);height:auto;flex:none}
+.temp{font-family:"Share Tech Mono",monospace;font-size:clamp(44px,5.5vw,70px);line-height:1;color:var(--ink)}
+.temp small{font-size:.4em;color:var(--dim)}
+.wxt{font-size:clamp(17px,1.8vw,22px);font-weight:700}
+.wxs{font-family:"Share Tech Mono",monospace;font-size:14px;color:var(--dim);margin-top:4px;line-height:1.6}
+.wxs span{color:var(--ink)}
+.place{font-size:13px;color:var(--dim);margin-top:6px}
+.nodes{display:grid;gap:8px;font-family:"Share Tech Mono",monospace;font-size:clamp(13px,1.3vw,16px)}
+.node{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.node b{font-weight:400;color:var(--ok)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:8px;
+  box-shadow:0 0 8px var(--ok);animation:pulse 2.4s ease-in-out infinite}
+.node:nth-child(2) .dot{animation-delay:.8s}.node:nth-child(3) .dot{animation-delay:1.6s}
+@keyframes pulse{50%{opacity:.35}}
+.vote{margin-top:6px;padding-top:8px;border-top:1px dashed var(--dim);color:var(--hi)}
+.foot{margin-top:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  font-family:"Share Tech Mono",monospace;font-size:12px;color:var(--dim)}
+@media(max-width:700px){.low{grid-template-columns:minmax(0,1fr)}.sys{text-align:left}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div class="mark">
+      <!-- original TMR emblem: three nodes voting into one core -->
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="34" r="27" fill="none" stroke="#5fd3ff" stroke-width="2"/>
+        <circle cx="32" cy="34" r="20" fill="none" stroke="#5fd3ff" stroke-width="1" stroke-dasharray="3 3"/>
+        <g stroke="#ffe14a" stroke-width="2.4"><line x1="32" y1="12" x2="32" y2="34"/><line x1="13" y1="45" x2="32" y2="34"/><line x1="51" y1="45" x2="32" y2="34"/></g>
+        <g fill="#06106b" stroke="#e8f4ff" stroke-width="2.4"><rect x="27" y="7" width="10" height="10"/><rect x="8" y="40" width="10" height="10"/><rect x="46" y="40" width="10" height="10"/></g>
+        <circle cx="32" cy="34" r="6" fill="#ffe14a"/>
+      </svg>
+      <div class="word">MAGI<small>SYSTEM · TMR EDITION</small></div>
+    </div>
+    <div class="sys">CHRONO MODULE v1.0<br>STATUS <b>NOMINAL</b> / <span id="up">UPTIME 00:00:00</span></div>
+  </div>
+
+  <div class="clock"><span class="hm" id="hm">--<span class="col">:</span>--</span><span class="sec" id="sec">--</span></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="date"><span id="d1">----年--月--日</span><span class="wd" id="d2">（-）</span><span class="wa" id="d3">令和--年</span></div>
+
+  <div class="low">
+    <div class="pan">
+      <h2>WEATHER / 現在地</h2>
+      <div class="wx">
+        <svg id="ico" viewBox="0 0 64 64" aria-hidden="true"></svg>
+        <div>
+          <div class="temp" id="tmp">--<small>℃</small></div>
+        </div>
+        <div>
+          <div class="wxt" id="wxt">取得中…</div>
+          <div class="wxs" id="wxs">体感 <span>--</span>℃　湿度 <span>--</span>%<br>最高 <span>--</span>℃ / 最低 <span>--</span>℃</div>
+        </div>
+      </div>
+      <div class="place" id="place">位置情報を確認しています</div>
+    </div>
+    <div class="pan">
+      <h2>TMR NODES</h2>
+      <div class="nodes">
+        <div class="node"><span><i class="dot"></i>NODE-A  CYBORG 15</span><b>SYNC</b></div>
+        <div class="node"><span><i class="dot"></i>NODE-B  MAC MINI</span><b>SYNC</b></div>
+        <div class="node"><span><i class="dot"></i>NODE-C  MACBOOK PRO</span><b>SYNC</b></div>
+        <div class="vote" id="vote">時刻合議　3 / 3 一致</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>ダブルクリックで全画面　/　気象データ: Open-Meteo</span><span id="upd">LAST UPDATE --:--</span></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const p2=n=>String(n).padStart(2,'0');
+const WD=['日','月','火','水','木','金','土'];
+const start=Date.now();
+
+/* ---- clock ---- */
+function tick(){
+  const d=new Date();
+  $('hm').innerHTML=p2(d.getHours())+'<span class="col">:</span>'+p2(d.getMinutes());
+  $('sec').textContent=p2(d.getSeconds());
+  $('bar').style.width=(d.getSeconds()/59*100)+'%';
+  $('d1').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+  $('d2').textContent=`（${WD[d.getDay()]}）`;
+  const r=d.getFullYear()-2018;
+  $('d3').textContent=`令和${r===1?'元':r}年`;
+  const s=Math.floor((Date.now()-start)/1000);
+  $('up').textContent=`UPTIME ${p2(Math.floor(s/3600))}:${p2(Math.floor(s/60)%60)}:${p2(s%60)}`;
+}
+tick();
+setTimeout(()=>{tick();setInterval(tick,1000)},1000-new Date().getMilliseconds());
+
+/* ---- weather ---- */
+// 既定地点（位置情報が使えないとき）：萩市明木
+const HOME={lat:34.348,lon:131.505,name:'萩市明木（既定地点）'};
+const WX=c=>c===0?['快晴','sun']:c<=2?['晴れ','sun']:c===3?['くもり','cloud']:c<=48?['霧','fog']:
+  c<=57?['霧雨','rain']:c<=67?['雨','rain']:c<=77?['雪','snow']:c<=82?['にわか雨','rain']:
+  c<=86?['にわか雪','snow']:['雷雨','thunder'];
+const ICONS={
+  sun:'<circle cx="32" cy="32" r="12" fill="#ffe14a"/><g stroke="#ffe14a" stroke-width="3" stroke-linecap="round">'+
+      [0,45,90,135,180,225,270,315].map(a=>`<line x1="32" y1="8" x2="32" y2="14" transform="rotate(${a} 32 32)"/>`).join('')+'</g>',
+  cloud:'<path d="M18 46h30a10 10 0 0 0 0-20 14 14 0 0 0-27 3 9 9 0 0 0-3 17z" fill="#e8f4ff"/>',
+  rain:'<path d="M18 38h30a10 10 0 0 0 0-20 14 14 0 0 0-27 3 9 9 0 0 0-3 17z" fill="#e8f4ff"/><g stroke="#5fd3ff" stroke-width="3" stroke-linecap="round"><line x1="22" y1="45" x2="19" y2="54"/><line x1="33" y1="45" x2="30" y2="54"/><line x1="44" y1="45" x2="41" y2="54"/></g>',
+  snow:'<path d="M18 38h30a10 10 0 0 0 0-20 14 14 0 0 0-27 3 9 9 0 0 0-3 17z" fill="#e8f4ff"/><g fill="#e8f4ff"><circle cx="21" cy="50" r="3"/><circle cx="32" cy="54" r="3"/><circle cx="43" cy="50" r="3"/></g>',
+  fog:'<g stroke="#e8f4ff" stroke-width="4" stroke-linecap="round"><line x1="12" y1="24" x2="52" y2="24"/><line x1="8" y1="34" x2="48" y2="34"/><line x1="16" y1="44" x2="56" y2="44"/></g>',
+  thunder:'<path d="M18 36h30a10 10 0 0 0 0-20 14 14 0 0 0-27 3 9 9 0 0 0-3 17z" fill="#e8f4ff"/><path d="M34 38l-8 12h7l-4 10 12-15h-7l4-7z" fill="#ffe14a"/>'
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let loc=null;
+
+async function placeName(lat,lon){
+  try{
+    const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ja`);
+    const j=await r.json();
+    return [j.principalSubdivision,j.city,j.locality].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' ')||null;
+  }catch(e){return null}
+}
+
+async function weather(){
+  if(!loc) return;
+  try{
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`+
+      `&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day`+
+      `&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
+    const j=await (await fetch(u)).json();
+    const c=j.current,[txt,ic]=WX(c.weather_code);
+    $('tmp').innerHTML=c.temperature_2m.toFixed(1)+'<small>℃</small>';
+    $('wxt').textContent=txt;
+    $('ico').innerHTML=ICONS[ic==='sun'&&!c.is_day?'cloud':ic];
+    $('wxs').innerHTML=`体感 <span>${esc(c.apparent_temperature.toFixed(1))}</span>℃　湿度 <span>${esc(c.relative_humidity_2m)}</span>%<br>`+
+      `最高 <span>${esc(j.daily.temperature_2m_max[0].toFixed(1))}</span>℃ / 最低 <span>${esc(j.daily.temperature_2m_min[0].toFixed(1))}</span>℃`;
+    const d=new Date();$('upd').textContent=`LAST UPDATE ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  }catch(e){
+    $('wxt').textContent='天気を取得できません';
+    $('upd').textContent='LAST UPDATE 通信エラー（再試行します）';
+  }
+}
+
+async function useLoc(lat,lon,label){
+  loc={lat,lon};
+  $('place').textContent=label;
+  weather();
+  if(!label.includes('既定')){
+    const n=await placeName(lat,lon);
+    if(n) $('place').textContent='現在地：'+n;
+  }
+}
+
+if(navigator.geolocation){
+  navigator.geolocation.getCurrentPosition(
+    p=>useLoc(+p.coords.latitude.toFixed(3),+p.coords.longitude.toFixed(3),`現在地：${p.coords.latitude.toFixed(2)}, ${p.coords.longitude.toFixed(2)}`),
+    ()=>useLoc(HOME.lat,HOME.lon,HOME.name),
+    {timeout:10000,maximumAge:3600000}
+  );
+}else useLoc(HOME.lat,HOME.lon,HOME.name);
+
+setInterval(weather,10*60*1000);   // 10分ごとに更新
+
+/* ---- fullscreen ---- */
+document.addEventListener('dblclick',()=>{
+  try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}
+});
+}
+</script>
+</body>
+</html>
