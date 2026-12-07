@@ -78,6 +78,22 @@ body{
 .node:nth-child(2) .dot{animation-delay:.8s}.node:nth-child(3) .dot{animation-delay:1.6s}
 @keyframes pulse{50%{opacity:.35}}
 .vote{margin-top:6px;padding-top:8px;border-top:1px dashed var(--dim);color:var(--hi)}
+.vote.bad{color:var(--warn)}
+.node .st{font-weight:400;color:var(--ok);white-space:nowrap}
+.node.off .st{color:var(--warn)}.node.off .dot{background:var(--warn);box-shadow:0 0 8px var(--warn);animation:none}
+.node.wait .st{color:var(--dim)}.node.wait .dot{background:var(--dim);box-shadow:none}
+.cfg{position:absolute;top:-.85em;right:10px;background:var(--bg);border:1px solid var(--line);color:var(--line);
+  font:12px "Share Tech Mono",monospace;padding:2px 8px;cursor:pointer}
+.cfg:hover,.cfg:focus-visible{background:var(--line);color:var(--bg);outline:none}
+dialog{margin:auto;background:var(--bg);color:var(--ink);border:3px double var(--line);padding:20px;width:min(560px,92vw)}
+dialog::backdrop{background:rgba(0,0,20,.7)}
+dialog h3{font-size:18px;margin-bottom:6px}dialog p{font-size:13px;color:var(--dim);margin-bottom:12px;line-height:1.6}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;margin-bottom:8px}
+dialog input{font:14px "Share Tech Mono",monospace;background:#020848;color:var(--ink);border:1px solid var(--dim);padding:8px}
+dialog input:focus{outline:2px solid var(--hi)}
+.btns{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+.btns button{font:14px "BIZ UDGothic",sans-serif;padding:8px 18px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.btns button.pri{background:var(--line);color:var(--bg);font-weight:700}
 .foot{margin-top:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
   font-family:"Share Tech Mono",monospace;font-size:12px;color:var(--dim)}
 @media(max-width:700px){.low{grid-template-columns:minmax(0,1fr)}.sys{text-align:left}}
@@ -98,7 +114,7 @@ body{
       </svg>
       <div class="word">MAGI<small>SYSTEM · TMR EDITION</small></div>
     </div>
-    <div class="sys">CHRONO MODULE v1.0<br>STATUS <b>NOMINAL</b> / <span id="up">UPTIME 00:00:00</span></div>
+    <div class="sys">CHRONO MODULE v1.1<br>STATUS <b>NOMINAL</b> / <span id="up">UPTIME 00:00:00</span></div>
   </div>
 
   <div class="clock"><span class="hm" id="hm">--<span class="col">:</span>--</span><span class="sec" id="sec">--</span></div>
@@ -121,17 +137,25 @@ body{
       <div class="place" id="place">位置情報を確認しています</div>
     </div>
     <div class="pan">
-      <h2>TMR NODES</h2>
+      <h2>TMR NODES / 賢者の状態</h2>
+      <button class="cfg" id="cfg" type="button">設定</button>
       <div class="nodes">
-        <div class="node"><span><i class="dot"></i>NODE-A  CYBORG 15</span><b>SYNC</b></div>
-        <div class="node"><span><i class="dot"></i>NODE-B  MAC MINI</span><b>SYNC</b></div>
-        <div class="node"><span><i class="dot"></i>NODE-C  MACBOOK PRO</span><b>SYNC</b></div>
-        <div class="vote" id="vote">時刻合議　3 / 3 一致</div>
+        <div id="nlist"></div>
+        <div class="vote" id="vote">確認中…</div>
       </div>
     </div>
   </div>
   <div class="foot"><span>ダブルクリックで全画面　/　気象データ: Open-Meteo</span><span id="upd">LAST UPDATE --:--</span></div>
 </div>
+
+<dialog id="dlg">
+  <form method="dialog" id="fm">
+    <h3>賢者（ノード）の設定</h3>
+    <p>各PCの名前と、生存確認に使うアドレスを入れてください。<br>例：http://192.168.1.20:11434/（Ollamaの場合）　空欄のノードは表示しません。</p>
+    <div id="rows"></div>
+    <div class="btns"><button type="button" id="cancel">キャンセル</button><button class="pri" type="submit">保存</button></div>
+  </form>
+</dialog>
 
 <script>
 {
@@ -222,8 +246,74 @@ if(navigator.geolocation){
 
 setInterval(weather,10*60*1000);   // 10分ごとに更新
 
+/* ---- node liveness (賢者の生存確認) ---- */
+// 各PCで動いているサービス（Ollamaなど）にアクセスできるかで生死を判定する
+const KEY='magiTmrNodes';
+const DEF=[
+  {name:'CYBORG 15',  url:''},
+  {name:'MAC MINI',   url:''},
+  {name:'MACBOOK PRO',url:''}
+];
+let nodes=DEF;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length===3)nodes=s}catch(e){}
+const LABEL=['NODE-A','NODE-B','NODE-C'];
+let state=nodes.map(()=>({s:'wait',ms:0}));
+
+function renderNodes(){
+  $('nlist').innerHTML=nodes.map((n,i)=>{
+    const st=state[i];
+    const cls=!n.url?'wait':st.s;
+    const txt=!n.url?'未設定':st.s==='ok'?`ONLINE ${st.ms}ms`:st.s==='off'?'OFFLINE':'確認中';
+    return `<div class="node ${cls}"><span><i class="dot"></i>${LABEL[i]}  ${esc(n.name||'---')}</span><b class="st">${esc(txt)}</b></div>`;
+  }).join('');
+  const set=nodes.filter(n=>n.url).length, ok=nodes.filter((n,i)=>n.url&&state[i].s==='ok').length;
+  const v=$('vote');
+  if(!set){v.textContent='ノード未設定（右上の「設定」から登録）';v.className='vote';return}
+  v.textContent= ok===3?'合議　3 / 3 稼働（全会一致可）':
+                 ok===2?'合議　2 / 3 稼働（多数決可）':
+                 `合議　${ok} / ${set} 稼働（合議不能）`;
+  v.className=ok>=2?'vote':'vote bad';
+}
+
+async function ping(url){
+  const ac=new AbortController(),t0=performance.now();
+  const to=setTimeout(()=>ac.abort(),4000);
+  try{
+    // no-cors: 中身は読めないが、相手が応答すれば成功、落ちていれば失敗になる
+    await fetch(url+(url.includes('?')?'&':'?')+'_='+Date.now(),{mode:'no-cors',cache:'no-store',signal:ac.signal});
+    return {s:'ok',ms:Math.round(performance.now()-t0)};
+  }catch(e){return {s:'off',ms:0}}
+  finally{clearTimeout(to)}
+}
+async function checkNodes(){
+  const r=await Promise.all(nodes.map(n=>n.url?ping(n.url):Promise.resolve({s:'wait',ms:0})));
+  state=r;renderNodes();
+}
+renderNodes();checkNodes();
+setInterval(checkNodes,30*1000);   // 30秒ごとに確認
+
+const dlg=$('dlg');
+$('cfg').addEventListener('click',()=>{
+  $('rows').innerHTML=nodes.map((n,i)=>
+    `<div class="row"><input id="nn${i}" aria-label="${LABEL[i]} の名前" placeholder="${LABEL[i]} の名前">`+
+    `<input id="nu${i}" aria-label="${LABEL[i]} のアドレス" placeholder="http://192.168.1.${20+i}:11434/"></div>`).join('');
+  nodes.forEach((n,i)=>{$('nn'+i).value=n.name||'';$('nu'+i).value=n.url||''});
+  dlg.showModal();
+});
+$('cancel').addEventListener('click',()=>dlg.close());
+$('fm').addEventListener('submit',()=>{
+  nodes=nodes.map((_,i)=>{
+    let u=$('nu'+i).value.trim();
+    if(u&&!/^https?:\/\//i.test(u))u='http://'+u;
+    return {name:$('nn'+i).value.trim(),url:u};
+  });
+  try{localStorage.setItem(KEY,JSON.stringify(nodes))}catch(e){}
+  state=nodes.map(()=>({s:'wait',ms:0}));renderNodes();checkNodes();
+});
+
 /* ---- fullscreen ---- */
-document.addEventListener('dblclick',()=>{
+document.addEventListener('dblclick',e=>{
+  if(e.target.closest('dialog,button'))return;
   try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}
 });
 }
